@@ -1,0 +1,820 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>PQC ZK Lab — criptografia pós-quântica e ZK, demonstradas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#edf2ef; --panel:#fbfdfc; --panel2:#e3ebe6; --ink:#0e201a; --muted:#4c6259;
+  --line:#c4d3ca; --accent:#067a58; --accent-ink:#ffffff; --accent-soft:#d3ecdf;
+  --amber:#9a5b00; --amber-soft:#f7e3bd; --red:#b3261e; --red-soft:#f9dcd8;
+  --blue:#175da6; --blue-soft:#d8e8f7; --violet:#5b3ea8; --violet-soft:#e3dcf7;
+  --term:#0c1a15; --term-ink:#b9f0d4; --term-dim:#6f9c86;
+  --shadow:0 1px 2px rgba(14,32,26,.08),0 10px 30px -18px rgba(14,32,26,.35);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0a120f; --panel:#111c17; --panel2:#16241d; --ink:#e4f0e9; --muted:#9db8ab;
+    --line:#27392f; --accent:#2fd598; --accent-ink:#06231a; --accent-soft:#14352a;
+    --amber:#ffb454; --amber-soft:#3a2a10; --red:#ff7a6e; --red-soft:#3d1a16;
+    --blue:#7db9f2; --blue-soft:#152c42; --violet:#b79df5; --violet-soft:#271d45;
+    --term:#060d0a; --term-ink:#b9f0d4; --term-dim:#5f8a73;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 14px 34px -20px rgba(0,0,0,.8);
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:"IBM Plex Sans",system-ui,-apple-system,sans-serif;
+  font-size:16px;line-height:1.55;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+}
+.mono{font-family:"IBM Plex Mono",ui-monospace,SFMono-Regular,monospace}
+a{color:var(--accent)}
+.wrap{max-width:1060px;margin:0 auto;padding:0 20px}
+button,input,select{min-height:42px;font:inherit}
+button{
+  border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);
+  border-radius:9px;padding:9px 16px;font-weight:600;cursor:pointer;transition:filter .15s,transform .1s;
+}
+button:hover{filter:brightness(1.08)}
+button:active{transform:translateY(1px)}
+button.ghost{background:transparent;color:var(--accent)}
+button.danger{background:transparent;border-color:var(--red);color:var(--red)}
+button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+input[type=text],input[type=number],select{
+  background:var(--panel);color:var(--ink);border:1px solid var(--line);
+  border-radius:9px;padding:9px 12px;width:100%;
+}
+input[type=range]{width:100%;accent-color:var(--accent);min-height:42px}
+label{font-weight:600;font-size:.92rem;display:block;margin-bottom:6px}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+
+/* ---------- nav ---------- */
+nav{
+  position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);
+  backdrop-filter:blur(10px);border-bottom:1px solid var(--line);
+}
+nav .wrap{display:flex;gap:4px;align-items:center;flex-wrap:wrap;padding-top:8px;padding-bottom:8px;scrollbar-width:none}
+nav .wrap::-webkit-scrollbar{display:none}
+nav a{
+  color:var(--muted);text-decoration:none;font-size:.88rem;font-weight:600;white-space:nowrap;
+  padding:10px 10px;border-radius:8px;min-height:40px;display:inline-flex;align-items:center;
+}
+nav a:hover{color:var(--ink);background:var(--panel2)}
+nav a.brand{color:var(--ink);font-family:"IBM Plex Mono",monospace;padding-left:0}
+nav a.brand b{color:var(--accent)}
+@media(max-width:640px){
+  nav{position:static}
+  nav a{padding:8px 7px;font-size:.84rem;min-height:38px}
+}
+
+/* ---------- hero ---------- */
+header.hero{
+  position:relative;overflow:hidden;border-bottom:1px solid var(--line);
+  background:
+    radial-gradient(circle at 1px 1px,var(--line) 1.4px,transparent 0) 0 0/26px 26px,
+    linear-gradient(160deg,var(--panel2),var(--bg) 62%);
+}
+.hero .wrap{padding:56px 20px 44px;position:relative}
+.eyebrow{font-family:"IBM Plex Mono",monospace;font-size:.82rem;color:var(--accent);font-weight:600;letter-spacing:.04em}
+h1{font-size:clamp(2rem,6vw,3.4rem);line-height:1.08;margin:14px 0 16px;letter-spacing:-.02em;max-width:18ch}
+h1 .hl{color:var(--accent)}
+.hero p.lead{font-size:1.13rem;color:var(--muted);max-width:62ch;margin:0 0 26px}
+.hero p.lead strong{color:var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 8px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:var(--shadow)}
+.stat .n{font-family:"IBM Plex Mono",monospace;font-size:1.45rem;font-weight:600;line-height:1.1}
+.stat .d{font-size:.84rem;color:var(--muted);margin-top:4px}
+@media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}}
+
+/* threat calculator */
+.threat{margin-top:26px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:var(--shadow)}
+.threat h2{font-size:1.05rem;margin:0 0 4px}
+.threat p{color:var(--muted);margin:0 0 16px;font-size:.95rem;max-width:70ch}
+.threat-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:680px){.threat-grid{grid-template-columns:1fr}}
+.verdict{border-radius:10px;padding:14px 16px;font-weight:600;margin-top:16px;display:none}
+.verdict.show{display:block}
+.verdict.bad{background:var(--red-soft);color:var(--red)}
+.verdict.ok{background:var(--accent-soft);color:var(--accent)}
+.verdict small{display:block;font-weight:400;margin-top:4px;color:inherit;opacity:.9}
+
+/* ---------- modules ---------- */
+main .wrap{padding-top:14px;padding-bottom:10px}
+section.module{padding:38px 0 8px;scroll-margin-top:64px}
+.mod-head{display:flex;gap:16px;align-items:flex-start;margin-bottom:8px}
+.mod-num{
+  font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:.95rem;color:var(--accent-ink);
+  background:var(--accent);border-radius:9px;padding:7px 10px;line-height:1;flex:none;margin-top:5px;
+}
+.mod-num.violet{background:var(--violet);color:#fff}
+.mod-num.amber{background:var(--amber);color:#fff}
+@media (prefers-color-scheme:dark){.mod-num.violet,.mod-num.amber{color:#140f26}}
+h2.mod-title{font-size:clamp(1.45rem,4vw,2rem);margin:0;letter-spacing:-.015em;line-height:1.15}
+.mod-sub{color:var(--muted);margin:2px 0 0;font-size:.95rem}
+.mod-sub .mono{font-size:.86rem}
+.problem{
+  border-left:3px solid var(--amber);background:var(--amber-soft);border-radius:0 10px 10px 0;
+  padding:13px 16px;margin:18px 0;font-size:.98rem;
+}
+.problem b:first-child{color:var(--amber)}
+.demo{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:var(--shadow)}
+.demo h3{margin:0 0 6px;font-size:1rem}
+.demo .hint{color:var(--muted);font-size:.92rem;margin:0 0 16px;max-width:72ch}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:760px){.cols{grid-template-columns:1fr}}
+.btnrow{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+.term{
+  background:var(--term);color:var(--term-ink);border-radius:11px;padding:16px;
+  font-family:"IBM Plex Mono",monospace;font-size:.86rem;line-height:1.65;
+  white-space:pre-wrap;word-break:break-all;min-height:120px;
+}
+.term .dim{color:var(--term-dim)}
+.term .bad{color:#ff9a8f}
+.term .warn{color:#ffd28a}
+.takeaway{margin:16px 0 0;font-size:.98rem;max-width:74ch}
+.takeaway b{color:var(--accent)}
+code.inline{font-family:"IBM Plex Mono",monospace;font-size:.88em;background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:1px 5px;word-break:break-all}
+pre.code{
+  background:var(--term);color:var(--term-ink);border-radius:11px;padding:16px;margin:0;
+  font-family:"IBM Plex Mono",monospace;font-size:.85rem;line-height:1.65;
+  white-space:pre-wrap;word-break:break-word;
+}
+pre.code .cm{color:var(--term-dim)}
+pre.code .kw{color:#8fd0ff}
+pre.code .hl-line{background:rgba(255,180,84,.22);border-radius:4px;padding:0 3px;margin:0 -3px}
+
+/* size bars */
+.bars{display:grid;gap:10px;margin-top:6px}
+.bar-row{display:grid;grid-template-columns:170px 1fr 92px;gap:12px;align-items:center;font-size:.9rem}
+@media(max-width:560px){.bar-row{grid-template-columns:118px 1fr 78px;font-size:.82rem}}
+.bar-track{background:var(--panel2);border-radius:6px;height:20px;overflow:hidden}
+.bar-fill{height:100%;border-radius:6px;background:var(--blue);transition:width .6s ease}
+.bar-fill.pqc{background:var(--accent)}
+.bar-fill.violet{background:var(--violet)}
+.bar-val{font-family:"IBM Plex Mono",monospace;text-align:right;font-size:.85rem}
+
+/* toggles */
+.toggle{
+  display:flex;gap:12px;align-items:flex-start;background:var(--panel2);
+  border:1px solid var(--line);border-radius:11px;padding:13px 15px;cursor:pointer;min-height:52px;
+}
+.toggle input{width:22px;height:22px;flex:none;margin-top:2px;accent-color:var(--red)}
+.toggle .t{font-weight:600;font-size:.95rem}
+.toggle .s{color:var(--muted);font-size:.87rem}
+.stack{display:grid;gap:12px}
+
+/* zk */
+.zk-sides{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:stretch}
+@media(max-width:760px){.zk-sides{grid-template-columns:1fr}.zk-arrow{transform:rotate(90deg);justify-self:center}}
+.zk-side{border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--panel2)}
+.zk-side h4{margin:0 0 4px;font-size:.95rem}
+.zk-side .who{font-size:.83rem;color:var(--muted);margin-bottom:12px}
+.zk-arrow{align-self:center;font-size:1.5rem;color:var(--violet);font-weight:700}
+.big-num{font-family:"IBM Plex Mono",monospace;font-size:1.5rem;font-weight:600}
+.result{border-radius:10px;padding:13px 15px;font-weight:600;margin-top:14px;display:none}
+.result.show{display:block}
+.result.ok{background:var(--accent-soft);color:var(--accent)}
+.result.bad{background:var(--red-soft);color:var(--red)}
+.result small{display:block;font-weight:400;margin-top:3px;opacity:.92}
+
+/* audit */
+.findings{display:grid;gap:10px}
+.finding{
+  text-align:left;background:var(--panel2);border:1px solid var(--line);color:var(--ink);
+  border-radius:11px;padding:13px 15px;width:100%;font-weight:400;
+}
+.finding:hover{filter:none;border-color:var(--amber)}
+.finding.active{border-color:var(--amber);background:var(--amber-soft)}
+.sev{font-family:"IBM Plex Mono",monospace;font-size:.74rem;font-weight:600;padding:2px 8px;border-radius:99px;margin-right:8px;vertical-align:1px}
+.sev.crit{background:var(--red);color:#fff}
+.sev.med{background:var(--amber);color:#fff}
+@media (prefers-color-scheme:dark){.sev.med{color:#241a05}}
+.finding .fdesc{display:none;color:var(--muted);font-size:.9rem;margin-top:7px}
+.finding.active .fdesc{display:block}
+.vault-stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:6px}
+.vault-stats .stat{box-shadow:none}
+
+/* migration */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}
+@media(max-width:820px){.steps{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:540px){.steps{grid-template-columns:1fr}}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:var(--shadow)}
+.step .n{font-family:"IBM Plex Mono",monospace;color:var(--accent);font-weight:600;font-size:.85rem}
+.step h4{margin:6px 0 5px;font-size:1rem}
+.step p{margin:0;color:var(--muted);font-size:.92rem}
+
+table{width:100%;border-collapse:collapse;font-size:.93rem;margin-top:8px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:.82rem;color:var(--muted);font-weight:600}
+td.mono,th.mono{font-size:.88rem}
+@media(max-width:560px){th,td{padding:9px 7px;font-size:.86rem}}
+
+footer{border-top:1px solid var(--line);margin-top:52px}
+footer .wrap{padding:28px 20px 40px;color:var(--muted);font-size:.92rem}
+footer .mono{font-size:.86rem}
+.note{font-size:.87rem;color:var(--muted);margin-top:14px;max-width:76ch}
+</style>
+</head>
+<body>
+
+<nav aria-label="Módulos do laboratório">
+  <div class="wrap">
+    <a class="brand" href="#topo">pqc<b>-</b>zk<b>-</b>lab</a>
+    <a href="#mlkem">ML-KEM</a>
+    <a href="#mldsa">ML-DSA</a>
+    <a href="#hibrido">Canal híbrido</a>
+    <a href="#zk">ZK</a>
+    <a href="#auditoria">Auditoria</a>
+    <a href="#custos">Custos</a>
+    <a href="#migracao">Migração</a>
+  </div>
+</nav>
+
+<header class="hero" id="topo">
+  <div class="wrap">
+    <div class="eyebrow">LABORATÓRIO DE CRIPTOGRAFIA APLICADA · JAVA + NOIR</div>
+    <h1>O computador quântico quebra a criptografia atual. <span class="hl">Este laboratório constrói a substituta.</span></h1>
+    <p class="lead">RSA e curvas elípticas — a base do TLS, dos bancos e do Pix — dependem de problemas que o <strong>algoritmo de Shor</strong> resolve em um computador quântico suficientemente grande. A troca já começou: o NIST padronizou algoritmos pós-quânticos (FIPS 203/204/205) e as instituições financeiras precisam migrar sem parar o sistema. Cada módulo abaixo é <strong>código real do repositório</strong>, demonstrado de forma interativa: o problema que ele resolve, como funciona e o que custa.</p>
+
+    <div class="stats">
+      <div class="stat"><div class="n">6</div><div class="d">módulos: ML-KEM, ML-DSA, canal híbrido, ZK, auditoria e o guia do verificador on-chain</div></div>
+      <div class="stat"><div class="n">FIPS 203/204</div><div class="d">padrões do NIST implementados via Bouncy Castle, nível 3 (o recomendado)</div></div>
+      <div class="stat"><div class="n">1088 B</div><div class="d">texto encapsulado do ML-KEM-768 — contra 32 bytes do X25519 clássico</div></div>
+      <div class="stat"><div class="n">0</div><div class="d">bytes do seu saldo revelados na prova ZK de capacidade financeira</div></div>
+    </div>
+
+    <div class="threat">
+      <h2>Por que migrar <em>agora</em>, se o quântico ainda não chegou?</h2>
+      <p><strong>“Harvest now, decrypt later”</strong> (colha agora, decifre depois): um adversário pode gravar hoje o tráfego cifrado de um banco e decifrá-lo anos depois, quando o hardware quântico existir. Se o dado precisa continuar secreto por mais tempo do que falta para esse dia, ele <strong>já está exposto</strong>. Teste com os seus números:</p>
+      <div class="threat-grid">
+        <div>
+          <label for="dataType">Tipo de dado trafegando hoje</label>
+          <select id="dataType">
+            <option value="1">Sessão de Pix / login (sigilo: ~1 ano)</option>
+            <option value="7" selected>Extratos e transações bancárias (sigilo: ~7 anos)</option>
+            <option value="20">Dados de saúde / identidade (sigilo: ~20 anos)</option>
+            <option value="30">Segredos de Estado / industriais (sigilo: ~30 anos)</option>
+          </select>
+        </div>
+        <div>
+          <label for="qYear">Computador quântico capaz de rodar Shor em: <span class="mono" id="qYearVal">2035</span></label>
+          <input type="range" id="qYear" min="2028" max="2045" step="1" value="2035">
+        </div>
+      </div>
+      <div class="verdict" id="threatVerdict" role="status"></div>
+    </div>
+  </div>
+</header>
+
+<main>
+<div class="wrap">
+
+<!-- ================= 01 ML-KEM ================= -->
+<section class="module" id="mlkem">
+  <div class="mod-head">
+    <div class="mod-num">01</div>
+    <div>
+      <h2 class="mod-title">ML-KEM — trocar segredos que o quântico não abre</h2>
+      <p class="mod-sub">FIPS 203 · ML-KEM-768 · <span class="mono">mlkem/MLKEMDemo.java</span></p>
+    </div>
+  </div>
+  <div class="problem"><b>O problema:</b> toda conexão segura começa com uma troca de chaves (hoje, ECDHE/X25519). É exatamente essa etapa que o Shor quebra — e é ela que o “harvest now, decrypt later” ataca. Sem uma troca de chaves pós-quântica, nenhum dado de longa vida está seguro.</div>
+
+  <div class="demo">
+    <h3>Demonstração: encapsular um segredo</h3>
+    <p class="hint">Num KEM, o remetente <strong>não escolhe</strong> o segredo: o algoritmo gera 32 bytes aleatórios e os “embrulha” com a chave pública do destinatário. Só quem tem a chave privada desembrulha. Execute o fluxo e depois tente adulterar o texto encapsulado no caminho.</p>
+    <div class="btnrow">
+      <button id="kemKeys">1 · Gerar par de chaves</button>
+      <button id="kemEncap" disabled>2 · Encapsular segredo</button>
+      <button id="kemDecap" disabled>3 · Decapsular</button>
+      <button id="kemTamper" class="danger" disabled>Adulterar no caminho e decapsular</button>
+    </div>
+    <div class="term" id="kemTerm" aria-live="polite"><span class="dim">// saída do programa — tamanhos reais do ML-KEM-768</span>
+Aguardando geração de chaves…</div>
+    <p class="takeaway"><b>O detalhe elegante:</b> se o texto encapsulado for adulterado, a decapsulação não dá erro — devolve um segredo aleatório inútil (<em>rejeição implícita</em>). O atacante não aprende nada testando entradas. Por trás, a chave pública é um sistema de equações com ruído (problema LWE, de reticulados): sem atalho quântico conhecido.</p>
+  </div>
+</section>
+
+<!-- ================= 02 ML-DSA ================= -->
+<section class="module" id="mldsa">
+  <div class="mod-head">
+    <div class="mod-num">02</div>
+    <div>
+      <h2 class="mod-title">ML-DSA — assinar sem poder ser forjado</h2>
+      <p class="mod-sub">FIPS 204 · ML-DSA-65 · <span class="mono">mldsa/MLDSADemo.java</span></p>
+    </div>
+  </div>
+  <div class="problem"><b>O problema:</b> assinaturas provam <em>quem</em> autorizou uma transação e que ela não foi alterada. Com ECDSA/RSA quebrados pelo Shor, um atacante forjaria autorizações de pagamento em nome de qualquer cliente. A assinatura também precisa migrar.</div>
+
+  <div class="demo">
+    <h3>Demonstração: assinar uma transferência e tentar fraudá-la</h3>
+    <p class="hint">Assine a mensagem e depois verifique a mesma assinatura contra uma versão adulterada — o valor trocado de R$ 1.000 para R$ 9.000. (O hash abaixo é calculado de verdade no seu navegador; a assinatura pós-quântica em si roda no código Java do repositório.)</p>
+    <div class="cols">
+      <div>
+        <label for="dsaMsg">Mensagem assinada</label>
+        <input type="text" id="dsaMsg" value="transferencia aprovada: R$ 1.000,00">
+        <div class="btnrow">
+          <button id="dsaSign">Assinar com ML-DSA-65</button>
+        </div>
+        <div class="btnrow">
+          <button id="dsaVerifyOk" class="ghost" disabled>Verificar original</button>
+          <button id="dsaVerifyBad" class="danger" disabled>Verificar adulterada (R$ 9.000)</button>
+        </div>
+      </div>
+      <div class="term" id="dsaTerm" aria-live="polite"><span class="dim">// chave pública ML-DSA-65: 1952 bytes
+// assinatura ML-DSA-65:   3309 bytes
+// (ECDSA clássica: ~64 bytes)</span>
+Aguardando assinatura…</div>
+    </div>
+    <p class="takeaway"><b>O custo aparece aqui:</b> a assinatura pós-quântica é ~50× maior que a clássica. Em sistemas de pagamento, isso é banda, armazenamento e protocolo — o verdadeiro problema de engenharia da migração, quantificado no módulo 06.</p>
+  </div>
+</section>
+
+<!-- ================= 03 HÍBRIDO ================= -->
+<section class="module" id="hibrido">
+  <div class="mod-head">
+    <div class="mod-num">03</div>
+    <div>
+      <h2 class="mod-title">Canal híbrido — clássico + pós-quântico, juntos</h2>
+      <p class="mod-sub">X25519 + ML-KEM-768 → HKDF-SHA256 → AES-256-GCM · <span class="mono">hybrid-channel/</span></p>
+    </div>
+  </div>
+  <div class="problem"><b>O problema:</b> ninguém troca a criptografia de um banco de uma vez. Algoritmos novos podem ter falhas; os clássicos vão cair para o quântico. A resposta da indústria (já entrando no TLS) é <strong>híbrida</strong>: combinar os dois segredos de forma que basta <em>um</em> deles continuar seguro.</div>
+
+  <div class="demo">
+    <h3>Demonstração: cifrar um Pix e atacar o canal</h3>
+    <p class="hint">A cifra abaixo é real: dois segredos independentes são misturados via HKDF e o texto é cifrado com AES-256-GCM no seu navegador. Ative os ataques e veja o que um adversário que gravou o tráfego consegue — ou não — ler.</p>
+    <label for="hybMsg">Mensagem do canal</label>
+    <input type="text" id="hybMsg" value="pix recebido: R$ 250,00 de Maria">
+    <div class="btnrow">
+      <button id="hybSend">Estabelecer canal e cifrar</button>
+      <button id="hybRecv" class="ghost" disabled>Destinatário decifra</button>
+    </div>
+    <div class="stack" style="margin:6px 0 16px">
+      <label class="toggle">
+        <input type="checkbox" id="atkQuantum">
+        <span><span class="t">Ataque quântico (2035): Shor quebra o X25519</span><br>
+        <span class="s">O adversário recupera o segredo clássico das sessões gravadas hoje.</span></span>
+      </label>
+      <label class="toggle">
+        <input type="checkbox" id="atkFlaw">
+        <span><span class="t">Falha descoberta no ML-KEM</span><br>
+        <span class="s">Uma criptoanálise nova expõe o segredo pós-quântico.</span></span>
+      </label>
+    </div>
+    <div class="term" id="hybTerm" aria-live="polite"><span class="dim">// handshake: segredo X25519 (32 B) + segredo ML-KEM (32 B)
+// HKDF-SHA256 mistura os dois → chave de sessão AES-256</span>
+Aguardando estabelecimento do canal…</div>
+    <div class="result" id="hybVerdict" role="status"></div>
+    <p class="takeaway"><b>É este o desenho que os bancos vão adotar:</b> o híbrido protege hoje contra o “harvest now, decrypt later” sem apostar tudo num algoritmo novo. Se um lado cair, o outro segura a sessão.</p>
+  </div>
+</section>
+
+<!-- ================= 04 ZK ================= -->
+<section class="module" id="zk">
+  <div class="mod-head">
+    <div class="mod-num violet">04</div>
+    <div>
+      <h2 class="mod-title">Zero-knowledge — provar sem revelar</h2>
+      <p class="mod-sub">Circuito em Noir + guia de deploy do verificador Solidity na Base Sepolia · <span class="mono">zk/balance-proof/</span></p>
+    </div>
+  </div>
+  <div class="problem"><b>O problema:</b> para aprovar um crédito, hoje você entrega o extrato inteiro. Privacidade vira promessa (“confie, não vamos olhar”). Provas de conhecimento zero invertem isso: você prova <em>“meu saldo é ≥ limite”</em> matematicamente, e o saldo nunca sai da sua máquina.</div>
+
+  <div class="demo">
+    <h3>Demonstração: prova de saldo mínimo</h3>
+    <p class="hint">O circuito inteiro são três linhas — a mágica está nos tipos: <code class="inline">balance</code> é privado, <code class="inline">threshold: pub</code> é público.</p>
+    <pre class="code" style="margin-bottom:18px"><span class="kw">fn</span> main(balance: u64, threshold: <span class="kw">pub</span> u64) {
+    <span class="kw">assert</span>(balance &gt;= threshold);
+}</pre>
+    <div class="zk-sides">
+      <div class="zk-side">
+        <h4>🔒 Você (provador)</h4>
+        <div class="who">O saldo fica só aqui. Nunca é transmitido.</div>
+        <label for="zkBalance">Seu saldo (privado): <span class="mono" id="zkBalanceVal">R$ 8.500</span></label>
+        <input type="range" id="zkBalance" min="0" max="20000" step="100" value="8500">
+        <label for="zkThreshold">Limite exigido (público): <span class="mono" id="zkThresholdVal">R$ 5.000</span></label>
+        <input type="range" id="zkThreshold" min="1000" max="15000" step="500" value="5000">
+        <div class="btnrow" style="margin-bottom:0">
+          <button id="zkProve">Gerar prova</button>
+        </div>
+      </div>
+      <div class="zk-arrow" aria-hidden="true">→</div>
+      <div class="zk-side">
+        <h4>🏦 Banco / contrato (verificador)</h4>
+        <div class="who">Recebe só a prova e o limite público. Verifica em milissegundos — ou on-chain, quando o contrato verificador for publicado.</div>
+        <div class="term" id="zkTerm" style="min-height:150px" aria-live="polite"><span class="dim">// aguardando prova…
+// o verificador NÃO recebe o saldo</span></div>
+      </div>
+    </div>
+    <div class="result" id="zkVerdict" role="status"></div>
+    <p class="takeaway"><b>Casos reais:</b> capacidade financeira, maioridade, elegibilidade a um benefício — qualquer “prove que você satisfaz a regra” sem entregar o dado. No repositório, o guia <code class="inline">zk/verifier/</code> documenta o caminho da prova até um contrato Solidity na testnet da Base — o deploy em si é o próximo passo, feito com a carteira do autor.</p>
+  </div>
+</section>
+
+<!-- ================= 05 AUDITORIA ================= -->
+<section class="module" id="auditoria">
+  <div class="mod-head">
+    <div class="mod-num amber">05</div>
+    <div>
+      <h2 class="mod-title">Auditoria com IA — onde o dinheiro vaza</h2>
+      <p class="mod-sub">Contrato cofre + Slither + revisão assistida por IA · <span class="mono">audit/</span></p>
+    </div>
+  </div>
+  <div class="problem"><b>O problema:</b> contratos inteligentes movimentam dinheiro de forma irreversível, e os bugs mais caros são de <em>ordem de operações</em> e <em>controle de acesso</em> — não de criptografia. Quarenta linhas podem esconder dois críticos.</div>
+
+  <div class="demo">
+    <h3>Demonstração: drene o cofre vulnerável</h3>
+    <p class="hint">Clique nos achados para destacar a linha culpada. Depois execute o ataque de reentrância passo a passo: o contrato envia o ETH <strong>antes</strong> de debitar o saldo, então o atacante chama <code class="inline">withdraw</code> de novo dentro do recebimento — e de novo, e de novo.</p>
+    <div class="cols">
+      <pre class="code" id="vaultCode"><span class="cm">// Vault.sol — cofre de estudo (vulnerável de propósito)</span>
+<span class="kw">function</span> withdraw() <span class="kw">external</span> {
+    uint amount = balances[msg.sender];
+    <span id="line-reentrancy">(bool ok, ) = msg.sender.call{value: amount}("");</span>
+    <span class="cm">// ↑ envia ANTES de debitar</span>
+    balances[msg.sender] = 0;
+}
+<span class="kw">function</span> emergencyWithdraw() <span class="kw">external</span> {
+    <span id="line-access">payable(msg.sender).transfer(address(this).balance);</span>
+    <span class="cm">// ↑ sem onlyOwner: qualquer um drena</span>
+}</pre>
+      <div class="findings">
+        <button class="finding" data-line="line-reentrancy">
+          <span class="sev crit">CRÍTICO</span><b>Reentrância em <span class="mono">withdraw</span></b>
+          <span class="fdesc">ETH enviado antes de zerar o saldo. O contrato do atacante reentra em <span class="mono">withdraw</span> recursivamente e drena o cofre inteiro. Correção: padrão checks-effects-interactions — debitar antes de enviar (ou usar ReentrancyGuard).</span>
+        </button>
+        <button class="finding" data-line="line-access">
+          <span class="sev crit">CRÍTICO</span><b><span class="mono">emergencyWithdraw</span> sem controle de acesso</b>
+          <span class="fdesc">Qualquer endereço chama e leva todos os fundos dos usuários. Correção: modificador <span class="mono">onlyOwner</span> (e, em produção, multisig + timelock).</span>
+        </button>
+        <button class="finding" data-line="">
+          <span class="sev med">MÉDIO</span><b><span class="mono">transfer</span> com limite de 2300 de gás</b>
+          <span class="fdesc">Pode travar saques para multisigs e smart wallets, que precisam de mais gás para receber. Correção: <span class="mono">call</span> com verificação de retorno.</span>
+        </button>
+      </div>
+    </div>
+
+    <div style="margin-top:20px">
+      <div class="vault-stats">
+        <div class="stat"><div class="n" id="vaultBal">10.0 ETH</div><div class="d">saldo do cofre (fundos dos usuários)</div></div>
+        <div class="stat"><div class="n" id="atkBal">1.0 ETH</div><div class="d">saldo do atacante (depositou 1 ETH)</div></div>
+      </div>
+      <label class="toggle" style="margin:12px 0">
+        <input type="checkbox" id="fixToggle">
+        <span><span class="t">Aplicar a correção (debitar antes de enviar)</span><br>
+        <span class="s">Checks-effects-interactions: o saldo é zerado antes da transferência.</span></span>
+      </label>
+      <div class="btnrow">
+        <button id="atkStep">Executar ataque (passo a passo)</button>
+        <button id="atkReset" class="ghost">Reiniciar cofre</button>
+      </div>
+      <div class="term" id="atkTerm" aria-live="polite"><span class="dim">// atacante depositou 1 ETH; cofre guarda 10 ETH de todos</span>
+Pronto para atacar.</div>
+    </div>
+    <p class="takeaway"><b>Metodologia do módulo:</b> leitura manual → análise estática (Slither) → revisão com IA validada manualmente → prova de exploração → relatório com severidade e correção. A IA acelera; quem assina o achado é o auditor.</p>
+  </div>
+</section>
+
+<!-- ================= 06 CUSTOS ================= -->
+<section class="module" id="custos">
+  <div class="mod-head">
+    <div class="mod-num">06</div>
+    <div>
+      <h2 class="mod-title">O custo real da migração: tamanho, não CPU</h2>
+      <p class="mod-sub">Benchmarks clássico × pós-quântico · <span class="mono">benchmarks/Benchmark.java</span></p>
+    </div>
+  </div>
+  <div class="problem"><b>O problema:</b> gestores perguntam “vai ficar lento?”. A resposta dos benchmarks é contraintuitiva — as operações pós-quânticas são <strong>rápidas</strong>. O que explode é o <strong>tamanho</strong>: chaves, textos encapsulados e assinaturas dezenas de vezes maiores, com impacto em banda, certificados e protocolos.</div>
+
+  <div class="demo">
+    <h3>Tamanhos: clássico × pós-quântico (bytes, escala proporcional à raiz quadrada)</h3>
+    <div class="bars" id="sizeBars"></div>
+    <table>
+      <thead><tr><th>Operação</th><th>Clássico</th><th>Pós-quântico</th><th>Leitura</th></tr></thead>
+      <tbody>
+        <tr><td>Troca de chaves</td><td class="mono">X25519 · 32 B</td><td class="mono">ML-KEM-768 · 1088 B</td><td>Handshake maior; CPU comparável</td></tr>
+        <tr><td>Assinatura</td><td class="mono">ECDSA · ~64 B</td><td class="mono">ML-DSA-65 · 3309 B</td><td>Certificados e logs incham ~50×</td></tr>
+        <tr><td>Chave pública</td><td class="mono">ECC · 32 B</td><td class="mono">ML-KEM · 1184 B</td><td>Armazenamento e distribuição</td></tr>
+        <tr><td>Segredo de sessão</td><td class="mono">32 B</td><td class="mono">32 B</td><td>Igual: alimenta AES-256 do mesmo jeito</td></tr>
+      </tbody>
+    </table>
+    <p class="takeaway"><b>Conclusão para quem decide:</b> o orçamento da migração não é de processador — é de engenharia de protocolo. Quem mede isso antes, migra sem surpresa.</p>
+  </div>
+</section>
+
+<!-- ================= MIGRAÇÃO ================= -->
+<section class="module" id="migracao">
+  <div class="mod-head">
+    <div class="mod-num">07</div>
+    <div>
+      <h2 class="mod-title">O plano de migração, em seis passos</h2>
+      <p class="mod-sub">Modelo de ameaças + guia completo em <span class="mono">docs/guia-de-migracao.md</span></p>
+    </div>
+  </div>
+  <p class="hint" style="color:var(--muted);max-width:72ch;margin:14px 0 0">O laboratório inteiro existe para sustentar este plano — é o documento que um gestor de banco lê para entender por que migrar, em que ordem, e o que cada módulo prova.</p>
+  <div class="steps">
+    <div class="step"><div class="n">PASSO 1</div><h4>Inventário criptográfico</h4><p>Mapear onde RSA/ECC vivem: TLS, assinaturas, certificados, HSMs, integrações. Não se migra o que não se conhece.</p></div>
+    <div class="step"><div class="n">PASSO 2</div><h4>Cripto-agilidade</h4><p>Trocar algoritmo por configuração, sem reescrever o sistema. É a capacidade que as instituições realmente compram.</p></div>
+    <div class="step"><div class="n">PASSO 3</div><h4>Híbrido primeiro</h4><p>X25519 + ML-KEM na troca de chaves: para o “harvest now, decrypt later” já, sem apostar tudo no algoritmo novo.</p></div>
+    <div class="step"><div class="n">PASSO 4</div><h4>Assinaturas ML-DSA</h4><p>Autenticação e autorização resistentes ao quântico, com atenção ao inchaço de certificados e logs.</p></div>
+    <div class="step"><div class="n">PASSO 5</div><h4>Impacto de engenharia</h4><p>Medir banda, latência de handshake e armazenamento com benchmarks — antes de prometer prazos.</p></div>
+    <div class="step"><div class="n">PASSO 6</div><h4>Desligar o clássico</h4><p>Quando o ecossistema acompanhar, remover o componente vulnerável e fechar a janela de exposição.</p></div>
+  </div>
+</section>
+
+</div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="mono">pqc-zk-lab</div>
+    <p>Kit de migração pós-quântica para serviços Java: ML-KEM e ML-DSA (Bouncy Castle), canal híbrido com HKDF + AES-GCM, prova ZK em Noir (com guia de deploy do verificador na Base Sepolia) e auditoria de contratos assistida por IA. Código-fonte no repositório <a href="https://github.com/renanpradx/pqc-zk-lab" target="_blank" rel="noopener">github.com/renanpradx/pqc-zk-lab</a>.</p>
+    <p class="note">Sobre as demonstrações: os fluxos de ML-KEM, ML-DSA e ZK são simulados no navegador com os tamanhos reais dos padrões (a implementação de produção é o código Java/Noir do repositório); HKDF, AES-256-GCM e os hashes executam de verdade via WebCrypto.</p>
+  </div>
+</footer>
+
+<script>
+"use strict";
+var $ = function(id){ return document.getElementById(id); };
+function hex(bytes, max){
+  var out = "";
+  var n = Math.min(bytes.length, max || bytes.length);
+  for (var i = 0; i < n; i++) out += bytes[i].toString(16).padStart(2, "0");
+  return out + (bytes.length > n ? "…" : "");
+}
+function rand(n){ var b = new Uint8Array(n); crypto.getRandomValues(b); return b; }
+function esc(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
+async function sha256(data){
+  var buf = await crypto.subtle.digest("SHA-256", data);
+  return new Uint8Array(buf);
+}
+var enc = new TextEncoder();
+
+/* ---------- threat calculator ---------- */
+function threat(){
+  var shelf = parseInt($("dataType").value, 10);
+  var qYear = parseInt($("qYear").value, 10);
+  $("qYearVal").textContent = qYear;
+  var now = 2026;
+  var secretUntil = now + shelf;
+  var v = $("threatVerdict");
+  v.className = "verdict show " + (secretUntil > qYear ? "bad" : "ok");
+  if (secretUntil > qYear){
+    v.innerHTML = "⚠ Exposto: o dado precisa de sigilo até " + secretUntil + ", mas o quântico chega em " + qYear + "." +
+      "<small>Quem gravar esse tráfego hoje lê tudo em " + qYear + ". A troca de chaves híbrida (módulo 03) precisa entrar antes — não dá para esperar o hardware existir.</small>";
+  } else {
+    v.innerHTML = "✓ Coberto por enquanto: o sigilo expira em " + secretUntil + ", antes do quântico (" + qYear + ")." +
+      "<small>Mesmo assim, inventário e cripto-agilidade (passos 1–2 do plano) devem começar já: a migração leva anos.</small>";
+  }
+}
+$("dataType").addEventListener("change", threat);
+$("qYear").addEventListener("input", threat);
+threat();
+
+/* ---------- 01 ML-KEM ---------- */
+var kem = { secret: null, ct: null };
+$("kemKeys").addEventListener("click", function(){
+  kem.secret = null; kem.ct = null;
+  $("kemTerm").innerHTML =
+    '<span class="dim">$ java MLKEMDemo</span>\n' +
+    "Chave publica: 1184 bytes  <span class=\"dim\">" + hex(rand(1184), 16) + "</span>\n" +
+    "Chave privada: 2400 bytes  <span class=\"dim\">(nunca sai do destinatário)</span>\n" +
+    '<span class="dim">// compare: chave pública ECC tem 32 bytes</span>';
+  $("kemEncap").disabled = false;
+  $("kemDecap").disabled = true;
+  $("kemTamper").disabled = true;
+});
+$("kemEncap").addEventListener("click", function(){
+  kem.secret = rand(32);
+  kem.ct = rand(1088);
+  $("kemTerm").innerHTML +=
+    "\n\n<span class=\"dim\">// remetente encapsula com a chave pública</span>\n" +
+    "Texto encapsulado: 1088 bytes  <span class=\"dim\">" + hex(kem.ct, 16) + "</span>\n" +
+    "Segredo: 32 bytes  " + hex(kem.secret);
+  $("kemDecap").disabled = false;
+  $("kemTamper").disabled = false;
+});
+function kemDecap(tamper){
+  var recovered = tamper ? rand(32) : kem.secret;
+  var equal = hex(recovered) === hex(kem.secret);
+  $("kemTerm").innerHTML +=
+    "\n\n<span class=\"dim\">// destinatário decapsula com a chave privada" + (tamper ? " — texto adulterado no caminho!" : "") + "</span>\n" +
+    "Segredo recuperado: " + hex(recovered) + "\n" +
+    (equal
+      ? "Segredos iguais? <b>true</b>  <span class=\"dim\">→ alimenta HKDF → chave AES-256</span>"
+      : "Segredos iguais? <span class=\"bad\"><b>false</b></span>  <span class=\"warn\">sem erro, sem vazamento: rejeição implícita devolveu um segredo inútil</span>");
+}
+$("kemDecap").addEventListener("click", function(){ kemDecap(false); });
+$("kemTamper").addEventListener("click", function(){ kemDecap(true); });
+
+/* ---------- 02 ML-DSA ---------- */
+var dsa = { sig: null, msg: null };
+$("dsaSign").addEventListener("click", async function(){
+  dsa.msg = $("dsaMsg").value;
+  var digest = await sha256(enc.encode("ml-dsa-65-demo:" + dsa.msg));
+  dsa.sig = digest;
+  $("dsaTerm").innerHTML =
+    '<span class="dim">$ java MLDSADemo</span>\n' +
+    "Mensagem: \"" + esc(dsa.msg) + "\"\n" +
+    "Assinatura ML-DSA-65: 3309 bytes\n" +
+    '<span class="dim">resumo da assinatura: ' + hex(digest, 24) + "</span>";
+  $("dsaVerifyOk").disabled = false;
+  $("dsaVerifyBad").disabled = false;
+});
+async function dsaVerify(msg, label){
+  var digest = await sha256(enc.encode("ml-dsa-65-demo:" + msg));
+  var ok = hex(digest) === hex(dsa.sig);
+  $("dsaTerm").innerHTML +=
+    "\n\n<span class=\"dim\">// verificar " + label + ": \"" + esc(msg) + "\"</span>\n" +
+    (ok ? "Assinatura valida? <b>true</b>"
+        : "Assinatura valida? <span class=\"bad\"><b>false</b></span>  <span class=\"warn\">a fraude não passa: 1 caractere muda tudo</span>");
+}
+$("dsaVerifyOk").addEventListener("click", function(){ dsaVerify(dsa.msg, "original"); });
+$("dsaVerifyBad").addEventListener("click", function(){
+  dsaVerify(dsa.msg.replace("1.000", "9.000"), "adulterada");
+});
+
+/* ---------- 03 hybrid channel ---------- */
+var hyb = { key: null, iv: null, cipher: null, plain: null };
+async function deriveKey(s1, s2){
+  var material = new Uint8Array(64);
+  material.set(s1, 0); material.set(s2, 32);
+  var base = await crypto.subtle.importKey("raw", material, "HKDF", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey(
+    { name: "HKDF", hash: "SHA-256", salt: enc.encode("pqc-zk-lab"), info: enc.encode("hybrid-channel") },
+    base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+function hybVerdict(){
+  var q = $("atkQuantum").checked, f = $("atkFlaw").checked;
+  var v = $("hybVerdict");
+  if (!hyb.cipher){ v.className = "result"; return; }
+  if (q && f){
+    v.className = "result show bad";
+    v.innerHTML = "✗ Sessão comprometida — os DOIS segredos caíram." +
+      "<small>É o único cenário de quebra: exige o quântico E uma falha no algoritmo novo, ao mesmo tempo.</small>";
+  } else if (q){
+    v.className = "result show ok";
+    v.innerHTML = "✓ O quântico quebrou o X25519 — e mesmo assim não lê nada." +
+      "<small>O segredo ML-KEM continua desconhecido, então a chave HKDF não pode ser reconstruída. As sessões gravadas hoje seguem seguras.</small>";
+  } else if (f){
+    v.className = "result show ok";
+    v.innerHTML = "✓ O ML-KEM falhou — e o clássico segurou a sessão." +
+      "<small>Sem o segredo X25519, o adversário também não reconstrói a chave. Dá tempo de trocar o algoritmo com calma.</small>";
+  } else {
+    v.className = "result show ok";
+    v.innerHTML = "✓ Canal seguro: nenhum dos segredos é conhecido pelo adversário." +
+      "<small>Ative um dos ataques acima para testar a resiliência do desenho híbrido.</small>";
+  }
+}
+$("hybSend").addEventListener("click", async function(){
+  var sClassical = rand(32), sPqc = rand(32);
+  hyb.key = await deriveKey(sClassical, sPqc);
+  hyb.iv = rand(12);
+  hyb.plain = $("hybMsg").value;
+  var ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv: hyb.iv }, hyb.key, enc.encode(hyb.plain));
+  hyb.cipher = new Uint8Array(ct);
+  $("hybTerm").innerHTML =
+    '<span class="dim">// handshake híbrido</span>\n' +
+    "segredo X25519:  " + hex(sClassical, 16) + "\n" +
+    "segredo ML-KEM:  " + hex(sPqc, 16) + "\n" +
+    "HKDF-SHA256 → chave de sessão AES-256-GCM\n\n" +
+    "texto cifrado (" + hyb.cipher.length + " bytes): " + hex(hyb.cipher, 40);
+  $("hybRecv").disabled = false;
+  hybVerdict();
+});
+$("hybRecv").addEventListener("click", async function(){
+  var pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: hyb.iv }, hyb.key, hyb.cipher);
+  $("hybTerm").innerHTML +=
+    "\n\n<span class=\"dim\">// destinatário, com os dois segredos, decifra:</span>\n" +
+    "\"" + esc(new TextDecoder().decode(pt)) + "\"  <b>✓ íntegro e autêntico (GCM)</b>";
+});
+$("atkQuantum").addEventListener("change", hybVerdict);
+$("atkFlaw").addEventListener("change", hybVerdict);
+
+/* ---------- 04 ZK ---------- */
+function fmtBRL(n){ return "R$ " + n.toLocaleString("pt-BR"); }
+function zkLabels(){
+  $("zkBalanceVal").textContent = fmtBRL(parseInt($("zkBalance").value, 10));
+  $("zkThresholdVal").textContent = fmtBRL(parseInt($("zkThreshold").value, 10));
+}
+$("zkBalance").addEventListener("input", zkLabels);
+$("zkThreshold").addEventListener("input", zkLabels);
+zkLabels();
+$("zkProve").addEventListener("click", async function(){
+  var balance = parseInt($("zkBalance").value, 10);
+  var threshold = parseInt($("zkThreshold").value, 10);
+  var v = $("zkVerdict");
+  if (balance < threshold){
+    $("zkTerm").innerHTML =
+      '<span class="dim">$ nargo execute</span>\n' +
+      '<span class="bad">error: assert failed — balance &gt;= threshold</span>\n' +
+      '<span class="dim">// nenhuma prova válida pode ser gerada:</span>\n' +
+      '<span class="dim">// não existe como “forjar” um saldo maior</span>';
+    v.className = "result show bad";
+    v.innerHTML = "✗ Prova impossível: saldo abaixo do limite." +
+      "<small>A matemática não aceita jeitinho — sem satisfazer o circuito, não há prova que o verificador aceite.</small>";
+    return;
+  }
+  var salt = rand(16);
+  var proof = await sha256(enc.encode("zk-proof:" + balance + ":" + threshold + ":" + hex(salt)));
+  $("zkTerm").innerHTML =
+    '<span class="dim">// recebido pelo verificador:</span>\n' +
+    "threshold (público): " + fmtBRL(threshold) + "\n" +
+    "prova: " + hex(proof, 24) + "\n" +
+    "saldo: <span class=\"warn\">não transmitido</span>\n\n" +
+    '<span class="dim">$ bb verify</span>\n' +
+    "Prova valida? <b>true</b>  <span class=\"dim\">(verificação em ms)</span>";
+  v.className = "result show ok";
+  v.innerHTML = "✓ Aprovado: saldo ≥ " + fmtBRL(threshold) + ", sem revelar o saldo." +
+    "<small>O banco sabe que a regra foi satisfeita — e nada além disso. Nem se é R$ " + threshold.toLocaleString("pt-BR") + " ou dez vezes mais.</small>";
+});
+
+/* ---------- 05 audit ---------- */
+document.querySelectorAll(".finding").forEach(function(btn){
+  btn.addEventListener("click", function(){
+    document.querySelectorAll(".finding").forEach(function(b){ b.classList.remove("active"); });
+    document.querySelectorAll("#vaultCode .hl-line").forEach(function(s){ s.classList.remove("hl-line"); });
+    btn.classList.add("active");
+    var line = btn.getAttribute("data-line");
+    if (line && $(line)) $(line).classList.add("hl-line");
+  });
+});
+var vault = { total: 10, attacker: 1, depth: 0, running: false };
+function vaultRender(){
+  $("vaultBal").textContent = vault.total.toFixed(1) + " ETH";
+  $("atkBal").textContent = vault.attacker.toFixed(1) + " ETH";
+}
+function vaultReset(){
+  vault = { total: 10, attacker: 1, depth: 0, running: false };
+  vaultRender();
+  $("atkTerm").innerHTML =
+    '<span class="dim">// atacante depositou 1 ETH; cofre guarda 10 ETH de todos</span>\nPronto para atacar.';
+  $("atkStep").disabled = false;
+}
+$("atkReset").addEventListener("click", vaultReset);
+$("fixToggle").addEventListener("change", vaultReset);
+$("atkStep").addEventListener("click", function(){
+  if (vault.running) return;
+  var fixed = $("fixToggle").checked;
+  var term = $("atkTerm");
+  if (fixed){
+    term.innerHTML =
+      '<span class="dim">// com a correção: saldo debitado ANTES do envio</span>\n' +
+      "withdraw() → balances[atacante] = 0 → envia 1.0 ETH\n" +
+      "receive() tenta reentrar: withdraw() → saldo já é 0 → <span class=\"bad\">revert</span>\n\n" +
+      "<b>✓ Ataque bloqueado.</b> Atacante recuperou só o próprio 1 ETH; cofre intacto com 9.0 ETH dos demais.";
+    vault.total = 9; vault.attacker = 1; vaultRender();
+    $("atkStep").disabled = true;
+    return;
+  }
+  vault.running = true;
+  $("atkStep").disabled = true;
+  term.innerHTML = '<span class="dim">// withdraw() envia antes de debitar — o receive() do atacante reentra:</span>';
+  var timer = setInterval(function(){
+    if (vault.total <= 0){
+      clearInterval(timer);
+      term.innerHTML += "\n\n<span class=\"bad\"><b>Cofre drenado: 0.0 ETH.</b></span> O atacante levou 10 ETH depositando 1 — os outros 9 eram dos usuários.";
+      vault.running = false;
+      return;
+    }
+    vault.depth += 1;
+    vault.total -= 1;
+    vault.attacker += 1;
+    vaultRender();
+    term.innerHTML += "\n" + "  ".repeat(Math.min(vault.depth, 6)) +
+      "withdraw() #" + vault.depth + " → envia 1.0 ETH (saldo ainda não debitado!) → receive() reentra…";
+  }, 420);
+});
+vaultRender();
+
+/* ---------- 06 size bars ---------- */
+var sizes = [
+  ["Chave pública ECC", 32, ""],
+  ["Chave pública ML-KEM-768", 1184, "pqc"],
+  ["Texto encapsulado ML-KEM", 1088, "pqc"],
+  ["Assinatura ECDSA", 64, ""],
+  ["Assinatura ML-DSA-65", 3309, "pqc"],
+  ["Chave pública ML-DSA-65", 1952, "pqc"],
+  ["Segredo de sessão (ambos)", 32, "violet"]
+];
+var maxSqrt = Math.sqrt(3309);
+$("sizeBars").innerHTML = sizes.map(function(s){
+  var w = Math.max(2, Math.sqrt(s[1]) / maxSqrt * 100);
+  return '<div class="bar-row"><div>' + s[0] + '</div>' +
+    '<div class="bar-track"><div class="bar-fill ' + s[2] + '" style="width:' + w.toFixed(1) + '%"></div></div>' +
+    '<div class="bar-val">' + s[1].toLocaleString("pt-BR") + ' B</div></div>';
+}).join("");
+</script>
+</body>
+</html>
